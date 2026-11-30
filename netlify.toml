@@ -1,3 +1,9 @@
 [build]
   command = "python build_photos.py"
   publish = "."
+
+# Cho phép app/trình duyệt (vd. Messenger mã hoá đầu cuối) tự đọc thẻ xem trước và ảnh share
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
