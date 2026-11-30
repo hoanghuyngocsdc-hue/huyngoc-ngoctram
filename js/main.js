@@ -325,6 +325,78 @@
     setInterval(spawn, 900);
   }
 
+  // ---------- Tự cuộn thiệp ----------
+  const autoScroll = (() => {
+    const SPEED = 45; // px mỗi giây
+    const IDLE_RESUME = 5000; // ms không thao tác thì cuộn tiếp
+    let enabled = false, running = false, last = 0, carry = 0, pausedUntil = 0, done = false;
+
+    const css = document.createElement("style");
+    css.textContent = `
+      .auto-btn{position:fixed;right:max(1rem,calc(50% - 240px + 1rem));bottom:4.4rem;z-index:50;
+        width:46px;height:46px;border-radius:50%;border:1px solid var(--red);background:var(--white);
+        color:var(--red);font-size:1rem;cursor:pointer;box-shadow:var(--shadow);display:grid;place-items:center}
+      .auto-btn[hidden]{display:none}`;
+    document.head.append(css);
+    const btn = el("button", "auto-btn");
+    btn.type = "button";
+    btn.hidden = true;
+    document.body.append(btn);
+    const paint = () => {
+      btn.textContent = enabled ? "❚❚" : "▶";
+      btn.setAttribute("aria-label", enabled ? "Tắt tự cuộn" : "Bật tự cuộn");
+    };
+
+    const overlayOpen = () => !$("#lightbox").hidden || !$("#giftModal").hidden;
+    const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+
+    const step = (t) => {
+      if (!enabled) { running = false; return; }
+      const dt = last ? Math.min(t - last, 100) / 1000 : 0;
+      last = t;
+      if (t >= pausedUntil && !overlayOpen() && !document.hidden) {
+        carry += SPEED * dt;
+        const px = Math.floor(carry);
+        if (px >= 1) {
+          carry -= px;
+          window.scrollTo({ top: window.scrollY + px, behavior: "instant" });
+        }
+        if (atBottom()) { done = true; enabled = false; paint(); running = false; return; }
+      }
+      requestAnimationFrame(step);
+    };
+    const run = () => {
+      if (running || !enabled) return;
+      running = true;
+      last = 0;
+      requestAnimationFrame(step);
+    };
+
+    const userAction = () => { if (enabled) pausedUntil = performance.now() + IDLE_RESUME; };
+    ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) =>
+      window.addEventListener(ev, (e) => { if (e.target !== btn) userAction(); }, { passive: true }));
+
+    btn.onclick = () => {
+      if (done && atBottom()) window.scrollTo({ top: 0, behavior: "instant" });
+      done = false;
+      enabled = !enabled;
+      pausedUntil = 0;
+      paint();
+      run();
+    };
+
+    return {
+      start(delay = 2000) {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        btn.hidden = false;
+        enabled = true;
+        pausedUntil = performance.now() + delay;
+        paint();
+        run();
+      }
+    };
+  })();
+
   // ---------- Hiệu ứng & mở thiệp ----------
   function setupReveal() {
     const io = new IntersectionObserver((entries) => {
@@ -342,6 +414,7 @@
       setTimeout(() => {
         intro.classList.add("hide");
         document.body.classList.remove("locked");
+        autoScroll.start(reduced ? 0 : 2500);
       }, reduced ? 0 : 2600);
     };
   }
