@@ -17,7 +17,17 @@
     return e;
   };
 
-  const guest = (params.get("to") || "").trim() || W.defaultGuest;
+  // Link gọn: ?k=<base64url("<số thứ tự bên mời><tên khách>")>. Link cũ ?to=&side= vẫn dùng được.
+  const decodeKey = (k) => {
+    try {
+      const bin = atob(k.replace(/-/g, "+").replace(/_/g, "/"));
+      return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    } catch { return ""; }
+  };
+  const key = params.get("k") ? decodeKey(params.get("k")) : "";
+  const keyFamily = /^\d/.test(key) ? W.families[+key[0]] : null;
+  const keySide = keyFamily ? keyFamily.side : null;
+  const guest = ((key ? key.replace(/^\d/, "") : params.get("to")) || "").trim() || W.defaultGuest;
   const mainDate = new Date(W.mainDate);
 
   // ---------- Nội dung tĩnh ----------
@@ -68,7 +78,7 @@
   function renderEvents() {
     const eventSides = new Set(W.events.map((e) => e.side));
     const sides = [...new Set([...W.families.map((f) => f.side).filter((s) => eventSides.has(s)), ...eventSides])];
-    const wanted = params.get("side");
+    const wanted = keySide || params.get("side");
     let current = (wanted && sides.find((s) => normalize(s).includes(normalize(wanted)))) || sides[0];
 
     const tabs = $("#eventTabs");
