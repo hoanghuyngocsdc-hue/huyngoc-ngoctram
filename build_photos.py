@@ -51,20 +51,17 @@ def publish(folder, name):
 
 
 def build_share_image(cover_src):
-    """Ảnh xem trước khi gửi link (Zalo/Facebook): 1200x630, nền mờ + ảnh bìa đặt giữa."""
+    """Ảnh xem trước khi gửi link (Zalo/Facebook): 1200x630, cắt sát phần trên ảnh bìa (mặt + vai)."""
     if Image is None or not cover_src:
         return
-    from PIL import ImageFilter
     W, H = 1200, 630
     with Image.open(cover_src) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")
-        bg = ImageOps.fit(im, (W, H)).filter(ImageFilter.GaussianBlur(28))
-        bg = Image.blend(bg, Image.new("RGB", (W, H), (246, 238, 227)), 0.35)
-        fg = im.copy()
-        fg.thumbnail((W - 80, H - 40))
-        bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+        # ảnh dọc: lấy đoạn gần đầu ảnh (nơi thường có khuôn mặt); ảnh ngang: lấy giữa
+        top = 0.18 if im.height > im.width else 0.5
+        out = ImageOps.fit(im, (W, H), method=Image.LANCZOS, centering=(0.5, top))
     os.makedirs(OUT, exist_ok=True)
-    bg.save(os.path.join(OUT, "share.jpg"), "JPEG", quality=85, optimize=True, progressive=True)
+    out.save(os.path.join(OUT, "share.jpg"), "JPEG", quality=85, optimize=True, progressive=True)
 
 
 def main():
