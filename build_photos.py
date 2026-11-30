@@ -50,6 +50,23 @@ def publish(folder, name):
     return f"assets/photos-web/{folder}/{quote(out_name)}"
 
 
+def build_share_image(cover_src):
+    """Ảnh xem trước khi gửi link (Zalo/Facebook): 1200x630, nền mờ + ảnh bìa đặt giữa."""
+    if Image is None or not cover_src:
+        return
+    from PIL import ImageFilter
+    W, H = 1200, 630
+    with Image.open(cover_src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        bg = ImageOps.fit(im, (W, H)).filter(ImageFilter.GaussianBlur(28))
+        bg = Image.blend(bg, Image.new("RGB", (W, H), (246, 238, 227)), 0.35)
+        fg = im.copy()
+        fg.thumbnail((W - 80, H - 40))
+        bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+    os.makedirs(OUT, exist_ok=True)
+    bg.save(os.path.join(OUT, "share.jpg"), "JPEG", quality=85, optimize=True, progressive=True)
+
+
 def main():
     photos = {}
     for folder in ("cover", "groom", "bride"):
@@ -57,9 +74,14 @@ def main():
         photos[folder] = publish(folder, names[0]) if names else None
     photos["album"] = [publish("album", n) for n in list_images("album")]
 
+    covers = list_images("cover")
+    build_share_image(os.path.join(SRC, "cover", covers[0]) if covers else None)
+
     if Image is not None and os.path.isdir(OUT):
         used = {p.split("assets/photos-web/", 1)[1] for p in photos["album"] + [photos[k] for k in ("cover", "groom", "bride")] if p and "photos-web" in p}
         for folder in os.listdir(OUT):
+            if not os.path.isdir(os.path.join(OUT, folder)):
+                continue
             for f in os.listdir(os.path.join(OUT, folder)):
                 if f"{folder}/{quote(f)}" not in used:
                     os.remove(os.path.join(OUT, folder, f))

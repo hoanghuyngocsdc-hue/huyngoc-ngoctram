@@ -40,12 +40,20 @@
     f.base.value = location.href.replace(/tao-link\.html.*$/, "");
     const evSides = new Set(WEDDING.events.map((e) => e.side));
     [...new Set([...WEDDING.families.map((f) => f.side).filter((s) => evSides.has(s)), ...evSides])].forEach((s) => f.side.append(new Option(s, s)));
+    const encodeKey = (s) => {
+      let bin = "";
+      new TextEncoder().encode(s).forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    };
     f.onsubmit = (e) => {
       e.preventDefault();
       out.innerHTML = "";
       const base = f.base.value.trim().replace(/\/?$/, "/");
+      const sideIdx = WEDDING.families.findIndex((fam) => fam.side === f.side.value);
       f.guests.value.split("\n").map((g) => g.trim()).filter(Boolean).forEach((g) => {
-        const url = `${base}?to=${encodeURIComponent(g)}&side=${encodeURIComponent(f.side.value)}`;
+        const url = sideIdx >= 0 && sideIdx < 10
+          ? `${base}?k=${encodeKey(sideIdx + g)}`
+          : `${base}?to=${encodeURIComponent(g)}&side=${encodeURIComponent(f.side.value)}`;
         const card = document.createElement("div");
         card.className = "card link";
         const b = document.createElement("b");
