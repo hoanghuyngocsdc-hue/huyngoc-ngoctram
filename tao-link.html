@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tạo link mời</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding: 2rem 1rem; }
+    .page { padding: 2rem 1.25rem; border-radius: var(--radius); }
+    textarea { min-height: 160px; font-family: var(--sans); }
+    .links { display: grid; gap: .5rem; margin-top: 1rem; }
+    .link { padding: .75rem 1rem; text-align: left; font-size: .85rem; }
+    .link b { color: var(--red); display: block; }
+    .link a { color: var(--ink); word-break: break-all; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1 class="title" style="text-align:center">Tạo link mời theo tên khách</h1>
+    <form id="f" class="form card">
+      <label>Địa chỉ thiệp (khi đã đưa lên mạng)
+        <input name="base" placeholder="https://ten-ban.github.io/my-wedding/">
+      </label>
+      <label>Bên mời
+        <select name="side"></select>
+      </label>
+      <label>Danh sách khách (mỗi dòng một người)
+        <textarea name="guests" placeholder="C Trâm + Chồng&#10;Anh Tuấn&#10;Gia đình chú Hai"></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">Tạo link</button>
+    </form>
+    <div id="links" class="links"></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script>
+    const f = document.getElementById("f");
+    const out = document.getElementById("links");
+    f.base.value = location.href.replace(/tao-link\.html.*$/, "");
+    const evSides = new Set(WEDDING.events.map((e) => e.side));
+    [...new Set([...WEDDING.families.map((f) => f.side).filter((s) => evSides.has(s)), ...evSides])].forEach((s) => f.side.append(new Option(s, s)));
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      out.innerHTML = "";
+      const base = f.base.value.trim().replace(/\/?$/, "/");
+      f.guests.value.split("\n").map((g) => g.trim()).filter(Boolean).forEach((g) => {
+        const url = `${base}?to=${encodeURIComponent(g)}&side=${encodeURIComponent(f.side.value)}`;
+        const card = document.createElement("div");
+        card.className = "card link";
+        const b = document.createElement("b");
+        b.textContent = g;
+        const a = document.createElement("a");
+        a.href = a.textContent = url;
+        a.target = "_blank";
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "copy";
+        copy.textContent = "Sao chép";
+        copy.onclick = () => navigator.clipboard.writeText(url).then(() => (copy.textContent = "Đã chép ✓"));
+        card.append(b, a, document.createElement("br"), copy);
+        out.append(card);
+      });
+    };
+  </script>
+</body>
+</html>
