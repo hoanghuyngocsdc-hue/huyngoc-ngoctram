@@ -71,6 +71,10 @@ def main():
         photos[folder] = publish(folder, names[0]) if names else None
     photos["album"] = [publish("album", n) for n in list_images("album")]
 
+    music_dir = os.path.join(ROOT, "assets", "music")
+    songs = sorted(n for n in os.listdir(music_dir) if n.lower().endswith((".mp3", ".m4a"))) if os.path.isdir(music_dir) else []
+    photos["music"] = f"assets/music/{quote(songs[0])}" if songs else None
+
     covers = list_images("cover")
     build_share_image(os.path.join(SRC, "cover", covers[0]) if covers else None)
 
