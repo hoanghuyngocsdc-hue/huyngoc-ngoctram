@@ -280,6 +280,51 @@
     musicBtn.onclick = () => (audio.paused ? audio.play().catch(() => {}) : audio.pause());
   }
 
+  // ---------- Tim bay nền ----------
+  function setupHearts() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const css = document.createElement("style");
+    css.textContent = `
+      .hearts{position:fixed;inset:0;pointer-events:none;z-index:105;overflow:hidden}
+      .modal,.lightbox{z-index:110}
+      .heart{position:absolute;bottom:-40px;will-change:transform,opacity;
+        animation:heart-rise var(--d) linear forwards}
+      .heart svg{display:block;width:100%;height:100%;animation:heart-sway var(--s) ease-in-out infinite alternate}
+      @keyframes heart-rise{
+        0%{transform:translateY(0) rotate(var(--r0));opacity:0}
+        10%{opacity:var(--o)}
+        85%{opacity:var(--o)}
+        100%{transform:translateY(calc(-100vh - 80px)) rotate(var(--r1));opacity:0}}
+      @keyframes heart-sway{from{transform:translateX(calc(var(--x) * -1))}to{transform:translateX(var(--x))}}`;
+    document.head.append(css);
+
+    const layer = el("div", "hearts");
+    document.body.append(layer);
+    const PATH = "M12 21s-7.5-4.6-9.6-9.2C.9 8.5 2.8 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.8 0 5.7 4 4.2 7.3C19.5 16.4 12 21 12 21z";
+    const COLORS = ["#9B1C20", "#C4555A", "#D98A8E", "#B8925A"];
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    const spawn = () => {
+      if (document.hidden || layer.childElementCount > 18) return;
+      const h = el("span", "heart");
+      const size = rand(9, 22);
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const filled = Math.random() < 0.55;
+      h.innerHTML = `<svg viewBox="0 0 24 24"><path d="${PATH}" fill="${filled ? color : "none"}" stroke="${color}" stroke-width="${filled ? 0 : 1.8}"/></svg>`;
+      Object.assign(h.style, { left: rand(0, 100) + "vw", width: size + "px", height: size + "px" });
+      h.style.setProperty("--d", rand(9, 16) + "s");
+      h.style.setProperty("--s", rand(1.6, 3) + "s");
+      h.style.setProperty("--x", rand(8, 22) + "px");
+      h.style.setProperty("--o", rand(0.45, 0.9).toFixed(2));
+      h.style.setProperty("--r0", rand(-25, 25) + "deg");
+      h.style.setProperty("--r1", rand(-60, 60) + "deg");
+      h.addEventListener("animationend", (e) => { if (e.target === h) h.remove(); });
+      layer.append(h);
+    };
+    for (let i = 0; i < 6; i++) setTimeout(spawn, i * 400);
+    setInterval(spawn, 900);
+  }
+
   // ---------- Hiệu ứng & mở thiệp ----------
   function setupReveal() {
     const io = new IntersectionObserver((entries) => {
@@ -321,5 +366,6 @@
   setupGifts();
   setupMusic();
   setupReveal();
+  setupHearts();
   setupIntro();
 })();
