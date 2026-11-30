@@ -56,7 +56,10 @@ window.WEDDING = {
   // Hộp mừng cưới — mã ngân hàng theo VietQR (VCB, TCB, MB, ACB, VPB, BIDV, ICB, ...)
   // Để trống [] -> ẩn mục Hộp mừng cưới. Mẫu 1 tài khoản:
   // { label: "Mừng cưới chú rể", bankId: "VCB", bankName: "Vietcombank", account: "0123456789", holder: "HOANG HUY NGOC" }
-  gifts: [],
+  gifts: [
+    { label: "Mừng cưới chú rể", bankId: "ACB", bankName: "ACB", account: "16083527", holder: "HOANG HUY NGOC" },
+    { label: "Mừng cưới cô dâu", bankId: "TCB", bankName: "Techcombank", account: "19073294837017", holder: "LE NGOC TRAM" }
+  ],
 
   // Đặt file mp3 vào assets/music/ rồi điền đường dẫn. Để trống = ẩn nút nhạc.
   music: "assets/music/song.mp3"
