@@ -280,9 +280,11 @@
 
   // ---------- Nhạc nền ----------
   const audio = $("#bgm"), musicBtn = $("#musicBtn");
+  const MUSIC = PHOTOS.music || W.music;
   function setupMusic() {
-    if (!W.music) return;
-    audio.src = W.music;
+    if (!MUSIC) return;
+    audio.src = MUSIC;
+    audio.preload = "auto";
     musicBtn.hidden = false;
     const sync = () => musicBtn.classList.toggle("playing", !audio.paused);
     audio.onplay = audio.onpause = sync;
@@ -419,7 +421,7 @@
     const intro = $("#intro");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $("#openBtn").onclick = () => {
-      if (W.music) audio.play().catch(() => {});
+      if (MUSIC) audio.play().catch(() => {});
       intro.classList.add("opening");
       setTimeout(() => {
         intro.classList.add("hide");
